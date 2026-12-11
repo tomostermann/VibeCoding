@@ -66,7 +66,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - Pas de multijoueur en ligne, pas de comptes, pas de serveur, pas de sauvegarde.
 - Pas d'IA par apprentissage ni de recherche exhaustive (pas de réseau de neurones, pas de Monte-Carlo) : les bots `smart` suivent des règles écrites et lisibles.
 - Pas de variantes : ni 3 ou 5 joueurs, ni 52 cartes, ni autre barème, ni annonces.
-- Pas de framework UI ni d'animations : HTML, CSS et TypeScript seulement.
+- Pas de framework UI ni de bibliothèque d'animation : HTML, CSS et TypeScript seulement. Les animations de la page web utilisent l'API Web Animations du navigateur.
 
 ## Contraintes techniques
 
@@ -145,7 +145,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 ### Page web
 - Objectif : jouer contre 3 bots `smart` dans le navigateur.
 - Livrables : `index.html`, `src/ui/`.
-- Fait quand : avec `npm run dev`, je joue une manche complète contre 3 bots, seules les cartes légales sont cliquables et le score se met à jour ; si je tire la plus grande carte au tirage, je choisis ma place.
+- Fait quand : avec `npm run dev`, je joue une manche complète contre 3 bots, seules les cartes légales sont cliquables et le score se met à jour ; je commence à une place attitrée (Sud) et, si je tire la plus grande carte au tirage, je peux échanger ma place avec un autre joueur.
 
 ## Décisions prises en route
 
@@ -159,6 +159,9 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : au tirage de placement, à valeur égale, Pique > Cœur > Carreau > Trèfle. Cet ordre ne sert qu'au tirage : en jeu, aucune couleur n'est plus forte qu'une autre. (origine : Tom, question de l'agent)
 - 11/12 : workflow en deux branches, les PR de l'agent visent `dev`, et `dev` part vers `main` à la fin de chaque étape de la roadmap. Remplace « PR directement vers main ». (origine : Tom, après la fusion de la PR #1)
 - 11/12 : stratégie `smart` quand il fournit, modifiée par l'agent par rapport à la première version (« la plus forte carte qui ne prend pas » / « sa plus forte carte de la couleur ») : elle aurait fait prendre le Roi de cœur au Barbu alors qu'une autre carte suffisait. (origine : agent, signalée par le relecteur ; validé par Tom : « je joue comme ça »)
-- 11/12 : au tirage, la place choisie par la plus grande carte est seulement enregistrée : les places sont équivalentes pour des bots. À brancher avec la page web. (origine : agent ; validé par Tom)
+- 11/12 : au tirage, la place choisie par la plus grande carte est seulement enregistrée : les places sont équivalentes pour des bots. À brancher avec la page web. (origine : agent ; validé par Tom) Complétée le 11/12 par l'échange de place de la page web, ci-dessous.
 - 11/12 : Réussite, cas non écrits tranchés par l'agent : un passe après le tour de plus d'un As est enregistré comme un passe ; si tous les joueurs restants passent d'affilée (impossible avec une vraie donne), erreur « blocked ». (origine : sous-agent de l'étape 3 ; validé par Tom, le blocage est impossible avec une vraie donne)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
+- 11/12 : page web, placement : le joueur humain arrive à une place attitrée (Sud), puis on fait le tirage ; la plus grande carte peut échanger sa place avec n'importe quel autre joueur. (origine : Tom)
+- 11/12 : page web, un bot qui tire la plus grande carte n'échange pas sa place (les places sont équivalentes pour des bots). (origine : agent ; validé par Tom)
+- 11/12 : page web, animations demandées : le paquet au centre et la distribution avant chaque jeu, chaque carte jouée qui part du joueur vers le centre (un joueur après l'autre), le pli qui part vers celui qui le prend ; le jeu choisi par le joueur du contrat bien visible. Remplace « pas d'animations » dans les non-objectifs. (origine : Tom)

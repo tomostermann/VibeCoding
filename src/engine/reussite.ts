@@ -77,18 +77,55 @@ export function placeCard(layout: ReussiteLayout, c: Card, openingRank: Rank): R
   return { ...layout, [c.suit]: next };
 }
 
+/** A reussite deal in progress. Unless the deal is over, `current` has a card to place. */
+export interface ReussiteState {
+  readonly hands: readonly (readonly Card[])[];
+  readonly layout: ReussiteLayout;
+  readonly openingRank: Rank;
+  readonly finishOrder: readonly PlayerIndex[];
+  readonly moves: readonly ReussiteMove[];
+  readonly current: PlayerIndex;
+  readonly over: boolean;
+  readonly scores: readonly number[];
+}
+
+function scoresOf(finishOrder: readonly PlayerIndex[]): number[] {
+  const scores = Array.from({ length: PLAYER_COUNT }, () => 0);
+  finishOrder.forEach((p, i) => {
+    scores[p] = FINISH_SCORES[i]!;
+  });
+  return scores;
+}
+
 /**
- * Plays one reussite deal. The starter (the contract player) plays first, then
- * play turns to the left (index + 1), skipping players who have finished.
- * A player with no playable card passes automatically. Placing an Ace gives
- * one extra turn. The deal ends as soon as the 2nd player empties their hand.
+ * From `player` on, records a pass for every player with no playable card,
+ * until one can place a card. A full round of passes means the deal is blocked
+ * (only reachable with hand-built hands).
  */
-export function playReussite(
-  hands: readonly (readonly Card[])[],
-  openingRank: Rank,
-  starter: PlayerIndex,
-  choose: ReussiteChooser,
-): ReussiteResult {
+function settle(state: ReussiteState, player: PlayerIndex): ReussiteState {
+  const moves = [...state.moves];
+  const active = PLAYER_COUNT - state.finishOrder.length;
+  let p = player;
+  let passes = 0;
+  while (playableCards(state.hands[p]!, state.layout, state.openingRank).length === 0) {
+    moves.push({ player: p, pass: true });
+    passes++;
+    if (passes >= active) throw new Error("Reussite is blocked: no remaining player can place a card");
+    p = nextActive(p, state.finishOrder);
+  }
+  return { ...state, moves, current: p };
+}
+
+function nextActive(player: PlayerIndex, finishOrder: readonly PlayerIndex[]): PlayerIndex {
+  let p = player;
+  do {
+    p = (p + 1) % PLAYER_COUNT;
+  } while (finishOrder.includes(p));
+  return p;
+}
+
+/** Starts a deal: the starter (the contract player) plays first. */
+export function startReussite(hands: readonly (readonly Card[])[], openingRank: Rank, starter: PlayerIndex): ReussiteState {
   if (hands.length !== PLAYER_COUNT) {
     throw new Error(`Expected ${PLAYER_COUNT} hands, got ${hands.length}`);
   }
@@ -97,64 +134,70 @@ export function playReussite(
     throw new Error(`Invalid starter ${starter}`);
   }
   if (hands.some((h) => h.length === 0)) throw new Error("Every player must start with at least one card");
+  const state: ReussiteState = {
+    hands: hands.map((h) => [...h]),
+    layout: emptyLayout(),
+    openingRank,
+    finishOrder: [],
+    moves: [],
+    current: starter,
+    over: false,
+    scores: scoresOf([]),
+  };
+  return settle(state, starter);
+}
 
-  const current: Card[][] = hands.map((h) => [...h]);
-  let layout = emptyLayout();
-  const finishOrder: PlayerIndex[] = [];
-  const moves: ReussiteMove[] = [];
-  const isFinished = (p: PlayerIndex) => finishOrder.includes(p);
+/** What the player to move may see. */
+export function reussiteView(state: ReussiteState): ReussiteView {
+  const hand = state.hands[state.current]!;
+  return {
+    player: state.current,
+    hand: [...hand],
+    layout: state.layout,
+    openingRank: state.openingRank,
+    playable: playableCards(hand, state.layout, state.openingRank),
+    handSizes: state.hands.map((h) => h.length),
+    finished: [...state.finishOrder],
+  };
+}
 
-  let player = starter;
-  // Consecutive passes by different active players; a full round of them means
-  // nobody can ever play again (only reachable with hand-built hands).
-  let passesInARow = 0;
-
-  while (finishOrder.length < FINISH_SCORES.length) {
-    const hand = current[player]!;
-    const playable = playableCards(hand, layout, openingRank);
-    let extraTurn = false;
-
-    if (playable.length === 0) {
-      moves.push({ player, pass: true });
-      passesInARow++;
-      if (passesInARow >= PLAYER_COUNT - finishOrder.length) {
-        throw new Error("Reussite is blocked: no remaining player can place a card");
-      }
-    } else {
-      const chosen = choose({
-        player,
-        hand: [...hand],
-        layout,
-        openingRank,
-        playable: [...playable],
-        handSizes: current.map((h) => h.length),
-        finished: [...finishOrder],
-      });
-      if (!hand.some((c) => sameCard(c, chosen))) {
-        throw new Error(`Player ${player} chose ${cardId(chosen)}, which is not in hand`);
-      }
-      if (!playable.some((c) => sameCard(c, chosen))) {
-        throw new Error(`Player ${player} chose ${cardId(chosen)}, which is not playable in a reussite at ${openingRank}`);
-      }
-      layout = placeCard(layout, chosen, openingRank);
-      current[player] = removeCard(hand, chosen);
-      moves.push({ player, card: chosen });
-      passesInARow = 0;
-
-      if (current[player]!.length === 0) finishOrder.push(player);
-      else extraTurn = chosen.rank === "A";
-    }
-
-    if (extraTurn) continue;
-    if (finishOrder.length >= FINISH_SCORES.length) break;
-    do {
-      player = (player + 1) % PLAYER_COUNT;
-    } while (isFinished(player));
+/**
+ * The current player places `chosen`. Placing an Ace gives one extra turn.
+ * The deal ends as soon as the 2nd player empties their hand.
+ */
+export function playReussiteCard(state: ReussiteState, chosen: Card): ReussiteState {
+  if (state.over) throw new Error("The reussite is over: no more cards can be placed");
+  const player = state.current;
+  const hand = state.hands[player]!;
+  if (!hand.some((c) => sameCard(c, chosen))) {
+    throw new Error(`Player ${player} chose ${cardId(chosen)}, which is not in hand`);
   }
+  if (!playableCards(hand, state.layout, state.openingRank).some((c) => sameCard(c, chosen))) {
+    throw new Error(`Player ${player} chose ${cardId(chosen)}, which is not playable in a reussite at ${state.openingRank}`);
+  }
+  const rest = removeCard(hand, chosen);
+  const finishOrder = rest.length === 0 ? [...state.finishOrder, player] : state.finishOrder;
+  const next: ReussiteState = {
+    ...state,
+    hands: state.hands.map((h, p) => (p === player ? rest : h)),
+    layout: placeCard(state.layout, chosen, state.openingRank),
+    finishOrder,
+    moves: [...state.moves, { player, card: chosen }],
+    scores: scoresOf(finishOrder),
+  };
+  if (finishOrder.length >= FINISH_SCORES.length) return { ...next, over: true };
+  const extraTurn = rest.length > 0 && chosen.rank === "A";
+  return settle(next, extraTurn ? player : nextActive(player, finishOrder));
+}
 
-  const scores = Array.from({ length: PLAYER_COUNT }, () => 0);
-  finishOrder.forEach((p, i) => {
-    scores[p] = FINISH_SCORES[i]!;
-  });
-  return { scores, finishOrder, moves };
+/** Plays one reussite deal with the same chooser for every player. */
+export function playReussite(
+  hands: readonly (readonly Card[])[],
+  openingRank: Rank,
+  starter: PlayerIndex,
+  choose: ReussiteChooser,
+): ReussiteResult {
+  let state = startReussite(hands, openingRank, starter);
+  while (!state.over) state = playReussiteCard(state, choose(reussiteView(state)));
+  return { scores: [...state.scores], finishOrder: [...state.finishOrder], moves: [...state.moves] };
 }
