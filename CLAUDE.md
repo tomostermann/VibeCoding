@@ -66,7 +66,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - Pas de multijoueur en ligne, pas de comptes, pas de serveur, pas de sauvegarde.
 - Pas d'IA par apprentissage ni de recherche exhaustive (pas de réseau de neurones, pas de Monte-Carlo) : les bots `smart` suivent des règles écrites et lisibles.
 - Pas de variantes : ni 3 ou 5 joueurs, ni 52 cartes, ni autre barème, ni annonces.
-- Pas de framework UI ni d'animations : HTML, CSS et TypeScript seulement.
+- Pas de framework UI ni de bibliothèque d'animation : HTML, CSS et TypeScript seulement. Les animations de la page web utilisent l'API Web Animations du navigateur.
 
 ## Contraintes techniques
 
@@ -164,3 +164,4 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
 - 11/12 : page web, placement : le joueur humain arrive à une place attitrée (Sud), puis on fait le tirage ; la plus grande carte peut échanger sa place avec n'importe quel autre joueur. (origine : Tom)
 - 11/12 : page web, un bot qui tire la plus grande carte n'échange pas sa place (les places sont équivalentes pour des bots). (origine : agent ; validé par Tom)
+- 11/12 : page web, animations demandées : le paquet au centre et la distribution avant chaque jeu, chaque carte jouée qui part du joueur vers le centre (un joueur après l'autre), le pli qui part vers celui qui le prend ; le jeu choisi par le joueur du contrat bien visible. Remplace « pas d'animations » dans les non-objectifs. (origine : Tom)

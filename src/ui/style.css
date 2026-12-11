@@ -1,4 +1,4 @@
-/* Barbu: green-blue felt, white cards, dark brown bars. No animation: only hover changes. */
+/* Barbu: green-blue felt, white cards, dark brown bars. Card movements are in animate.ts. */
 :root {
   --felt-light: #2f8f86;
   --felt: #1d6660;
@@ -67,6 +67,7 @@ body {
     ". top ."
     "left center right"
     ". bottom .";
+  position: relative;
   min-height: 640px;
   padding: 12px;
   border-radius: 24px;
@@ -224,3 +225,71 @@ body {
 .previous-cards .card .pip { font-size: 18px; right: 3px; bottom: 2px; }
 .previous-cards .card .corner { top: 3px; left: 3px; }
 .log-scroll { max-height: 260px; overflow-y: auto; }
+
+/* The game being played: a badge always visible in the corner of the table. */
+.badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+.badge strong { font-size: 24px; letter-spacing: 0.5px; }
+.badge span { font-size: 14px; }
+.badge small { font-size: 12px; opacity: 0.85; }
+
+/* The game just chosen: a big announcement in the middle of the table. */
+.announce {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 48px;
+  border-radius: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+  z-index: 5;
+}
+.announce strong { font-size: 46px; text-transform: uppercase; letter-spacing: 2px; }
+.announce span { font-size: 17px; }
+
+.theme-barbu { background: #5b1020; color: #fff; }
+.theme-dames { background: #4b2a7b; color: #fff; }
+.theme-coeurs { background: #b3122e; color: #fff; }
+.theme-plis { background: #1d4f91; color: #fff; }
+.theme-salade { background: #2f6b2a; color: #fff; }
+.theme-reussite { background: #b8860b; color: #1c1205; }
+
+/* Deck in the middle before each deal, and the cards flying to the players. */
+.deck { position: relative; width: 60px; height: 80px; }
+.deck .back { position: absolute; width: 56px; height: 80px; }
+.deck .back:nth-child(2) { top: -2px; left: 2px; }
+.deck .back:nth-child(3) { top: -4px; left: 4px; }
+.deck .back:nth-child(4) { top: -6px; left: 6px; }
+.deck .back:nth-child(5) { top: -8px; left: 8px; }
+.deck .back:nth-child(6) { top: -10px; left: 10px; }
+.deck .back + .back { margin-left: 0; }
+.back.flying { position: fixed; z-index: 20; pointer-events: none; }
+
+/* "Passe" next to a player at the Reussite. */
+.plate { position: relative; }
+.bubble {
+  position: absolute;
+  top: -30px;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: var(--cream);
+  color: #2c190c;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}

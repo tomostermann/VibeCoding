@@ -1,5 +1,5 @@
 // Builds the page from the UI state. No game rule here: the moves come from the engine.
-import { type Card, PLAYER_COUNT, type PlayerIndex, type Rank, RANKS, rankStrength, sameCard, SUITS } from "../engine/cards";
+import { type Card, cardId, PLAYER_COUNT, type PlayerIndex, type Rank, RANKS, rankStrength, sameCard, SUITS } from "../engine/cards";
 import { currentPlayer, type Game, type GameState, legalMoves, type PlacementDraw } from "../engine/game";
 import type { ReussiteLayout } from "../engine/reussite";
 import type { PlayedCard } from "../engine/trick";
@@ -7,11 +7,26 @@ import { cardLabel, GAME_HINTS, GAME_LABELS, isRed, playerName, RANK_LABELS, RAN
 
 export type Screen = { readonly kind: "placement"; readonly placement: PlacementDraw } | { readonly kind: "game"; readonly game: GameState };
 
+/** What is shown for a moment while the page animates (never a game rule). */
+export interface Effects {
+  /** The deck is in the middle and the hands are not dealt yet. */
+  readonly dealing?: boolean;
+  /** A full trick kept on the table before it goes to its winner. */
+  readonly showTrick?: readonly PlayedCard[];
+  /** Big announcement of the game chosen by the contract player. */
+  readonly announce?: { readonly title: string; readonly detail: string };
+  /** A word next to a player, such as "Passe". */
+  readonly bubble?: { readonly seat: PlayerIndex; readonly text: string };
+}
+
 export interface Ui {
   readonly humanSeat: PlayerIndex;
   readonly screen: Screen;
   readonly log: readonly string[];
   readonly error: string | null;
+  /** True while the bots play and the page animates: the human cannot click. */
+  readonly busy: boolean;
+  readonly fx: Effects;
 }
 
 export interface Actions {
@@ -47,6 +62,7 @@ function position(seat: PlayerIndex, humanSeat: PlayerIndex): (typeof POSITIONS)
 
 function cardFace(c: Card, tag: "div" | "button" = "div"): HTMLElement {
   const node = el(tag, `card${isRed(c) ? " red" : ""}`);
+  node.dataset.card = cardId(c);
   node.setAttribute("aria-label", cardLabel(c));
   node.append(el("span", "corner", cardLabel(c)), el("span", "pip", SUIT_SYMBOLS[c.suit]));
   return node;
@@ -115,6 +131,7 @@ function header(ui: Ui): HTMLElement {
 
 function plate(seat: PlayerIndex, ui: Ui, game: GameState | null): HTMLElement {
   const p = el("div", "plate");
+  if (ui.fx.bubble?.seat === seat) p.append(el("div", "bubble", ui.fx.bubble.text));
   const turn = game !== null && currentPlayer(game) === seat;
   if (turn) p.classList.add("turn");
   p.append(el("strong", "", playerName(seat, ui.humanSeat)));
@@ -130,20 +147,21 @@ function plate(seat: PlayerIndex, ui: Ui, game: GameState | null): HTMLElement {
 
 function seatZone(seat: PlayerIndex, ui: Ui, game: GameState | null, actions: Actions): HTMLElement {
   const zone = el("div", `seat ${position(seat, ui.humanSeat)}`);
+  zone.dataset.seat = String(seat);
   zone.append(plate(seat, ui, game));
   if (ui.screen.kind === "placement") {
     zone.append(cardFace(ui.screen.placement.draws[seat]!));
     return zone;
   }
   const hands = game ? handsOf(game) : null;
-  const hand = hands?.[seat] ?? [];
+  const hand = ui.fx.dealing ? [] : (hands?.[seat] ?? []);
   if (seat !== ui.humanSeat) {
     const backs = el("div", "backs");
     for (let i = 0; i < hand.length; i++) backs.append(el("div", "back"));
     zone.append(backs);
     return zone;
   }
-  const legal = game && currentPlayer(game) === ui.humanSeat ? legalMoves(game) : [];
+  const legal = game && !ui.busy && currentPlayer(game) === ui.humanSeat ? legalMoves(game) : [];
   const row = el("div", "hand");
   for (const c of sortHand(hand)) {
     const b = cardFace(c, "button") as HTMLButtonElement;
@@ -306,13 +324,67 @@ function scoreBoard(ui: Ui): HTMLElement {
   return side;
 }
 
+/** Colour theme of each game, used by the badge and the announcement. */
+const GAME_THEMES: Readonly<Record<Game, string>> = {
+  barbu: "theme-barbu",
+  dames: "theme-dames",
+  coeurs: "theme-coeurs",
+  plis: "theme-plis",
+  salade: "theme-salade",
+  reussite: "theme-reussite",
+};
+
+function playedGame(game: GameState): Game | null {
+  const p = game.phase;
+  if (p.kind === "trick") return p.game;
+  if (p.kind === "chooseRank" || p.kind === "reussite") return "reussite";
+  if (p.kind === "roundOver") return game.rounds.at(-1)!.game;
+  return null;
+}
+
+/** Always visible on the table: the game being played, its points, and who chose it. */
+function gameBadge(game: GameState, ui: Ui): HTMLElement | null {
+  const g = playedGame(game);
+  if (g === null || ui.fx.dealing) return null;
+  const badge = el("div", `badge ${GAME_THEMES[g]}`);
+  badge.append(
+    el("strong", "", currentGameLabel(game)),
+    el("span", "", GAME_HINTS[g]),
+    el("small", "", `contrat de ${playerName(game.contractor, ui.humanSeat)}`),
+  );
+  return badge;
+}
+
+function announceBox(fx: Effects, game: GameState | null): HTMLElement | null {
+  if (!fx.announce) return null;
+  const g = game ? playedGame(game) : null;
+  const box = el("div", `announce ${g ? GAME_THEMES[g] : ""}`);
+  box.append(el("strong", "", fx.announce.title), el("span", "", fx.announce.detail));
+  return box;
+}
+
+function deck(): HTMLElement {
+  const stack = el("div", "deck");
+  for (let i = 0; i < 6; i++) stack.append(el("div", "back"));
+  return stack;
+}
+
 export function render(root: HTMLElement, ui: Ui, actions: Actions): void {
   const game = ui.screen.kind === "game" ? ui.screen.game : null;
   const table = el("section", "table");
   for (let seat = 0; seat < PLAYER_COUNT; seat++) table.append(seatZone(seat, ui, game, actions));
   const center = el("div", "center");
-  center.append(ui.screen.kind === "placement" ? placementCenter(ui.screen.placement, ui, actions) : gameCenter(ui.screen.game, ui, actions));
+  if (ui.screen.kind === "placement") center.append(placementCenter(ui.screen.placement, ui, actions));
+  else if (ui.fx.dealing) center.append(deck());
+  else if (ui.fx.showTrick) center.append(trickArea(ui.fx.showTrick, ui.humanSeat, false));
+  else center.append(gameCenter(ui.screen.game, ui, actions));
   table.append(center);
+  if (game) {
+    const badge = gameBadge(game, ui);
+    if (badge) table.append(badge);
+  }
+  const announce = announceBox(ui.fx, game);
+  if (announce) table.append(announce);
 
   const main = el("main", "layout");
   main.append(table, scoreBoard(ui));
