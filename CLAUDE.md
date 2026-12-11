@@ -14,7 +14,7 @@ Ces règles sont les seules valables. Les règles du Barbu trouvées ailleurs (a
 - But : avoir le MOINS de points à la fin de la partie.
 - Chaque joueur fait son contrat à tour de rôle. Un contrat = les 6 jeux, chacun joué une fois, dans l'ordre que choisit le joueur du contrat. Une partie = 4 contrats x 6 jeux = 24 manches.
 - À chaque manche : on distribue d'abord, puis le joueur du contrat regarde sa main et choisit le jeu parmi ceux qui lui restent.
-- Placement : en début de partie, chaque joueur tire une carte du paquet. La plus petite fait le premier contrat ; la plus grande choisit sa place. Ensuite tout tourne vers la gauche (contrats et tours de jeu).
+- Placement : en début de partie, chaque joueur tire une carte du paquet. La plus petite fait le premier contrat ; la plus grande choisit sa place. À valeur égale, l'ordre des couleurs départage : Pique > Cœur > Carreau > Trèfle. Ensuite tout tourne vers la gauche (contrats et tours de jeu).
 - Entame libre : on peut entamer avec n'importe quelle carte, même un cœur au premier pli.
 - Fin de partie : le plus petit total gagne ; en cas d'égalité, les joueurs à égalité sont gagnants ex aequo.
 
@@ -151,6 +151,6 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : bots intelligents au lieu de bots au hasard ; la page web passe après le workshop pour garder 5 étapes. (origine : Tom)
 - 11/12 : le joueur du contrat regarde sa main avant de choisir le jeu. (origine : Tom)
 - 11/12 : placement par tirage de cartes, rotation vers la gauche, entame libre, ex aequo en cas d'égalité, réussite possible aux 8 rangs. (origine : questions de l'agent à la relecture du cadrage)
-- 11/12 : aux Cœurs, la manche s'arrête après le 8e cœur. (origine : extension de l'agent à partir de la règle des Dames, à confirmer par Tom)
-- 11/12 : au tirage de placement, deux cartes de même rang : à trancher par Tom. (origine : question de l'agent)
+- 11/12 : aux Cœurs, la manche s'arrête après le 8e cœur. (origine : extension de l'agent à partir de la règle des Dames, confirmée par Tom)
+- 11/12 : au tirage de placement, à valeur égale, Pique > Cœur > Carreau > Trèfle. Cet ordre ne sert qu'au tirage : en jeu, aucune couleur n'est plus forte qu'une autre. (origine : Tom, question de l'agent)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
