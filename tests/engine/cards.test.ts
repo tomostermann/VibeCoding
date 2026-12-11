@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardId, createDeck, createRng, RANKS, rankStrength, shuffle, SUITS } from "../../src/engine/cards";
+import { cardId, createDeck, createRng, RANKS, rankStrength, removeCard, shuffle, SUITS } from "../../src/engine/cards";
 import { deal } from "../../src/engine/deal";
 
 describe("deck", () => {
@@ -46,12 +46,31 @@ describe("deal", () => {
   });
 
   it("deals one card at a time around the table", () => {
+    // An rng that always returns ~1 makes Fisher-Yates keep the deck order.
+    const keepOrder = () => 0.9999999;
     const deck = createDeck();
-    const hands = deal(createRng(7), deck);
-    // Card i of the shuffled deck goes to player i % 4.
-    const shuffled = shuffle(deck, createRng(7));
-    expect(hands[0]![0]).toEqual(shuffled[0]);
-    expect(hands[1]![0]).toEqual(shuffled[1]);
-    expect(hands[0]![1]).toEqual(shuffled[4]);
+    expect(shuffle(deck, keepOrder)).toEqual(deck);
+    const hands = deal(keepOrder, deck);
+    deck.forEach((c, i) => expect(hands[i % 4]![Math.floor(i / 4)]).toEqual(c));
+  });
+
+  it("refuses a deck with duplicates", () => {
+    const deck = createDeck();
+    deck[1] = deck[0]!;
+    expect(() => deal(createRng(1), deck)).toThrow(/distinct/);
+  });
+});
+
+describe("removeCard", () => {
+  it("removes the card without touching the original hand", () => {
+    const hand = createDeck().slice(0, 3);
+    const after = removeCard(hand, hand[1]!);
+    expect(after.map(cardId)).toEqual([cardId(hand[0]!), cardId(hand[2]!)]);
+    expect(hand).toHaveLength(3);
+  });
+
+  it("refuses a card that is not in the hand", () => {
+    const deck = createDeck();
+    expect(() => removeCard(deck.slice(0, 3), deck[10]!)).toThrow(/not in hand/);
   });
 });

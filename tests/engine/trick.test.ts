@@ -50,7 +50,28 @@ describe("trick winner", () => {
     expect(trickWinner(trick)).toBe(1);
   });
 
+  it("keeps the highest card even when it is neither first nor last", () => {
+    const trick = [
+      { player: 0, card: card("9", "diamonds") },
+      { player: 1, card: card("J", "diamonds") },
+      { player: 2, card: card("8", "diamonds") },
+      { player: 3, card: card("10", "diamonds") },
+    ];
+    expect(trickWinner(trick)).toBe(1);
+  });
+
   it("refuses an empty trick", () => {
-    expect(() => trickWinner([])).toThrow();
+    expect(() => trickWinner([])).toThrow(/empty trick/i);
+  });
+});
+
+describe("assertLegalCard accepts", () => {
+  it("any card of the hand when leading", () => {
+    expect(() => assertLegalCard(hand, [], card("A", "spades"))).not.toThrow();
+  });
+
+  it("a card of another suit when the player cannot follow", () => {
+    const trick = [{ player: 0, card: card("10", "diamonds") }];
+    expect(() => assertLegalCard(hand, trick, card("K", "hearts"))).not.toThrow();
   });
 });

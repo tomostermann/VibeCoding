@@ -5,7 +5,7 @@ export interface PlayedCard {
   readonly card: Card;
 }
 
-/** Cards the player may play: the led suit if they have it, otherwise anything (free lead). */
+/** Cards the player may play: any card when leading or when unable to follow, else the led suit. */
 export function legalCards(hand: readonly Card[], trick: readonly PlayedCard[]): Card[] {
   const led = trick[0]?.card.suit;
   if (led === undefined) return [...hand];

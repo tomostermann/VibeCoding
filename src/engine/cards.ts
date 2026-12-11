@@ -53,7 +53,8 @@ export function createRng(seed: number): Rng {
 }
 
 export function randomInt(rng: Rng, max: number): number {
-  return Math.floor(rng() * max);
+  // Clamped so that an rng returning exactly 1 cannot go out of range.
+  return Math.min(max - 1, Math.floor(rng() * max));
 }
 
 /** Fisher-Yates shuffle on a copy. */
