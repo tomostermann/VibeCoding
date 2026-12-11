@@ -53,7 +53,7 @@ Ces règles sont les seules valables. Les règles du Barbu trouvées ailleurs (a
 - Un bot ne triche jamais : il ne voit que sa main, les cartes déjà jouées, le pli en cours et les scores. Jamais la main des autres.
 - Un bot ne joue que des coups légaux, fournis par le moteur.
 - Stratégie `smart` dans les jeux à plis :
-  - quand il fournit : jouer la plus forte carte qui ne prend pas le pli ; s'il prend forcément, jouer sa plus forte carte de la couleur ;
+  - quand il fournit : parmi les cartes qui ne prennent pas le pli, donner la plus chère selon le jeu, sinon la plus forte ; s'il prend forcément, prendre avec sa plus forte carte qui ne coûte rien (il garde le Roi de cœur ou sa dame pour une défausse) ;
   - quand il n'a pas la couleur : se défausser de la carte la plus chère selon le jeu (Roi de cœur, puis dames, puis cœurs), sinon de sa plus forte carte ;
   - quand il entame : jouer une petite carte dans une couleur où il a peu de risque de prendre ; il tient compte des cartes déjà tombées.
 - Stratégie `smart` à la Réussite : poser un As s'il le peut (tour de plus), sinon une carte qui débloque ses autres cartes, et éviter d'ouvrir une suite qui ne sert qu'aux adversaires.
@@ -158,4 +158,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : aux Cœurs, la manche s'arrête après le 8e cœur. (origine : extension de l'agent à partir de la règle des Dames, confirmée par Tom)
 - 11/12 : au tirage de placement, à valeur égale, Pique > Cœur > Carreau > Trèfle. Cet ordre ne sert qu'au tirage : en jeu, aucune couleur n'est plus forte qu'une autre. (origine : Tom, question de l'agent)
 - 11/12 : workflow en deux branches, les PR de l'agent visent `dev`, et `dev` part vers `main` à la fin de chaque étape de la roadmap. Remplace « PR directement vers main ». (origine : Tom, après la fusion de la PR #1)
+- 11/12 : stratégie `smart` quand il fournit, modifiée par l'agent par rapport à la première version (« la plus forte carte qui ne prend pas » / « sa plus forte carte de la couleur ») : elle aurait fait prendre le Roi de cœur au Barbu alors qu'une autre carte suffisait. (origine : agent, signalée par le relecteur ; à valider par Tom)
+- 11/12 : au tirage, la place choisie par la plus grande carte est seulement enregistrée : les places sont équivalentes pour des bots. À brancher avec la page web. (origine : agent ; à valider par Tom)
+- 11/12 : Réussite, cas non écrits tranchés par l'agent : un passe après le tour de plus d'un As est enregistré comme un passe ; si tous les joueurs restants passent d'affilée (impossible avec une vraie donne), erreur « blocked ». (origine : sous-agent de l'étape 3 ; à valider par Tom)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)

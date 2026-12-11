@@ -42,15 +42,33 @@ describe("smart bot, trick games", () => {
     expect(bot.playTrick(view)).toEqual(c("9", "spades"));
   });
 
-  it("when it must take the trick, takes it with a card that costs nothing", () => {
-    const view = trickView("dames", [c("Q", "spades"), c("K", "spades")], [{ player: 0, card: c("10", "spades") }]);
-    expect(bot.playTrick(view)).toEqual(c("K", "spades"));
+  it("when it must take the trick, takes it with a card that costs nothing (keeps the King of hearts)", () => {
+    const view = trickView("barbu", [c("K", "hearts"), c("J", "hearts")], [{ player: 0, card: c("10", "hearts") }]);
+    expect(bot.playTrick(view)).toEqual(c("J", "hearts"));
+  });
+
+  it("when it can stay under the winner, gives away the costly card (decision to validate)", () => {
+    const view = trickView("dames", [c("Q", "spades"), c("K", "spades")], [{ player: 0, card: c("A", "spades") }]);
+    expect(bot.playTrick(view)).toEqual(c("Q", "spades"));
   });
 
   it("leads a low card that others can beat, not a sure winner", () => {
     // The Ace of clubs would win for sure; the 8 of diamonds can be beaten.
     const view = trickView("plis", [c("A", "clubs"), c("8", "diamonds"), c("K", "diamonds")], []);
     expect(bot.playTrick(view)).toEqual(c("8", "diamonds"));
+  });
+
+  it("uses the fallen cards: a small card that became a sure winner is not led", () => {
+    // 10, J, Q, K, A of clubs have fallen: the 9 of clubs would win for sure, the Jack of diamonds can be beaten.
+    const fallen = (["10", "J", "Q", "K"] as const).map((r, i) => ({ player: i, card: c(r, "clubs") }));
+    const view: TrickView = {
+      ...trickView("plis", [c("9", "clubs"), c("J", "diamonds")], []),
+      completed: [
+        { leader: 0, cards: fallen, winner: 3, points: 4 },
+        { leader: 3, cards: [{ player: 3, card: c("A", "clubs") }, { player: 0, card: c("7", "spades") }, { player: 1, card: c("8", "spades") }, { player: 2, card: c("9", "spades") }], winner: 3, points: 4 },
+      ],
+    };
+    expect(bot.playTrick(view)).toEqual(c("J", "diamonds"));
   });
 
   it("does not lead the King of hearts at the Barbu when it has another card", () => {
@@ -78,7 +96,16 @@ describe("smart bot, Reussite and choices", () => {
   it("prefers the card that unblocks its own cards", () => {
     // The 10 of spades opens a suit where it holds 3 more cards; the 10 of clubs helps only the others.
     const hand = [c("10", "spades"), c("J", "spades"), c("Q", "spades"), c("9", "spades"), c("10", "clubs")];
-    expect(bot.playReussite(reussiteView(hand, [c("10", "spades"), c("10", "clubs")]))).toEqual(c("10", "spades"));
+    expect(bot.playReussite(reussiteView(hand, [c("10", "clubs"), c("10", "spades")]))).toEqual(c("10", "spades"));
+  });
+
+  it("avoids opening a suit that only helps the others", () => {
+    // Clubs are already open (10); the Jack of clubs extends it, the 10 of hearts would open hearts for nobody but the others.
+    const view: ReussiteView = {
+      ...reussiteView([c("10", "hearts"), c("J", "clubs")], [c("10", "hearts"), c("J", "clubs")]),
+      layout: { ...emptyLayout(), clubs: { low: "10", high: "10" } },
+    };
+    expect(bot.playReussite(view)).toEqual(c("J", "clubs"));
   });
 
   it("announces the rank it holds the most", () => {

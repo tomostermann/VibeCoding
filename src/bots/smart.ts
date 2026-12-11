@@ -86,10 +86,17 @@ function unblocks(c: Card, view: ReussiteView): number {
   return same.filter((h) => (up ? rankStrength(h.rank) > rankStrength(c.rank) : rankStrength(h.rank) < rankStrength(c.rank))).length;
 }
 
+/** Higher is better: unblock its own cards; opening a suit that helps only the others is a last resort. */
+function reussiteScore(c: Card, view: ReussiteView): number {
+  const freed = unblocks(c, view);
+  const opensUselessSuit = view.layout[c.suit] === null && freed === 0;
+  return freed * 2 - (opensUselessSuit ? 1 : 0);
+}
+
 export function playReussite(view: ReussiteView): Card {
   const ace = view.playable.find((c) => c.rank === "A");
   if (ace) return ace;
-  return [...view.playable].sort((a, b) => unblocks(b, view) - unblocks(a, view))[0]!;
+  return [...view.playable].sort((a, b) => reussiteScore(b, view) - reussiteScore(a, view))[0]!;
 }
 
 function countByRank(hand: readonly Card[]): Map<Rank, number> {
@@ -98,6 +105,7 @@ function countByRank(hand: readonly Card[]): Map<Rank, number> {
   return counts;
 }
 
+/** The rank it holds the most; on a tie, the lowest rank (first in RANKS). */
 export function chooseOpeningRank(hand: readonly Card[]): Rank {
   const counts = countByRank(hand);
   return RANKS.reduce((best, r) => ((counts.get(r) ?? 0) > (counts.get(best) ?? 0) ? r : best), RANKS[0]);
@@ -140,9 +148,13 @@ export function estimateGame(game: Game, hand: readonly Card[]): number {
 
 /** What an average hand gets in each game: the gain is measured against it. */
 const BASELINE: Readonly<Record<Game, number>> = {
-  ...Object.fromEntries(Object.entries(ROUND_TOTAL).map(([g, total]) => [g, total / 4])),
-  reussite: -48 / 4,
-} as Record<Game, number>;
+  barbu: ROUND_TOTAL.barbu / 4,
+  dames: ROUND_TOTAL.dames / 4,
+  coeurs: ROUND_TOTAL.coeurs / 4,
+  plis: ROUND_TOTAL.plis / 4,
+  salade: ROUND_TOTAL.salade / 4,
+  reussite: (-32 - 16) / 4,
+};
 
 export function chooseGame(view: ChooseGameView): Game {
   // Pick the game where this hand does best compared to an average hand.
