@@ -80,13 +80,40 @@ describe("playing a trick round", () => {
     ).toThrow(/follow/);
   });
 
-  it("asks the player to the left (index + 1) after each card", () => {
+  it("asks the player to the left (index + 1) after each card, in every trick", () => {
     const order: number[] = [];
-    playTrickRound("plis", deal(createRng(9)), 1, (view) => {
+    const result = playTrickRound("plis", deal(createRng(9)), 1, (view) => {
       order.push(view.player);
       return view.legal[0]!;
     });
-    expect(order.slice(0, 4)).toEqual([1, 2, 3, 0]);
+    result.tricks.forEach((t, i) => {
+      const expected = [0, 1, 2, 3].map((k) => (t.leader + k) % 4);
+      expect(order.slice(i * 4, i * 4 + 4)).toEqual(expected);
+      expect(t.cards.map((p) => p.player)).toEqual(expected);
+    });
+  });
+
+  it("shows a player only their own hand and public information", () => {
+    const hands = deal(createRng(4));
+    playTrickRound("salade", hands, 0, (view) => {
+      expect(Object.keys(view).sort()).toEqual(
+        ["completed", "game", "hand", "legal", "player", "roundScores", "trick"].sort(),
+      );
+      expect(view.hand.every((h) => hands[view.player]!.some((x) => x.rank === h.rank && x.suit === h.suit))).toBe(true);
+      return view.legal[0]!;
+    });
+  });
+
+  it.each([
+    ["a leader out of range", () => playTrickRound("plis", deal(createRng(1)), 4, firstLegal), /leader/],
+    ["a hand of 7 cards", () => playTrickRound("plis", deal(createRng(1)).map((h, i) => (i === 0 ? h.slice(1) : h)), 0, firstLegal), /8 cards/],
+    ["duplicated cards", () => {
+      const hands = deal(createRng(1));
+      hands[1]![0] = hands[0]![0]!;
+      return playTrickRound("plis", hands, 0, firstLegal);
+    }, /distinct/],
+  ])("refuses %s with a clear message", (_, run, message) => {
+    expect(run).toThrow(message);
   });
 });
 
@@ -115,12 +142,24 @@ describe("early end of a round", () => {
     expect(last.cards.some((p) => p.card.rank === "Q")).toBe(true);
   });
 
-  it("Coeurs stops as soon as the 8th heart is taken", () => {
-    const result = playTrickRound("coeurs", deal(createRng(12)), 0, firstLegal);
-    const hearts = result.tricks.flatMap((t) => t.cards).filter((p) => p.card.suit === "hearts");
-    expect(hearts).toHaveLength(8);
-    const last = result.tricks[result.tricks.length - 1]!;
-    expect(last.cards.some((p) => p.card.suit === "hearts")).toBe(true);
+  it("Dames ends before the 8th trick on this deal (the early end really happens)", () => {
+    expect(playTrickRound("dames", deal(createRng(11)), 0, firstLegal).tricks.length).toBeLessThan(8);
+  });
+
+  it("Coeurs stops right after the trick with the 8th heart", () => {
+    // Each player has 2 hearts; player 0 leads hearts twice: all 8 hearts fall in 2 tricks.
+    const heartHands: Card[][] = [
+      [c("A", "hearts"), c("K", "hearts"), c("7", "spades"), c("8", "spades"), c("9", "spades"), c("10", "spades"), c("J", "spades"), c("Q", "spades")],
+      [c("Q", "hearts"), c("J", "hearts"), c("K", "spades"), c("A", "spades"), c("7", "diamonds"), c("8", "diamonds"), c("9", "diamonds"), c("10", "diamonds")],
+      [c("10", "hearts"), c("9", "hearts"), c("J", "diamonds"), c("Q", "diamonds"), c("K", "diamonds"), c("A", "diamonds"), c("7", "clubs"), c("8", "clubs")],
+      [c("8", "hearts"), c("7", "hearts"), c("9", "clubs"), c("10", "clubs"), c("J", "clubs"), c("Q", "clubs"), c("K", "clubs"), c("A", "clubs")],
+    ];
+    const heartsFirst: TrickChooser = (view) => view.legal.find((x) => x.suit === "hearts") ?? view.legal[0]!;
+    const result = playTrickRound("coeurs", heartHands, 0, heartsFirst);
+    expect(result.tricks).toHaveLength(2);
+    expect(result.scores).toEqual([32, 0, 0, 0]);
+    // Same deal at Plis: no early end.
+    expect(playTrickRound("plis", heartHands, 0, heartsFirst).tricks).toHaveLength(8);
   });
 
   it.each(["plis", "salade"] as const)("%s always plays the 8 tricks", (game) => {
