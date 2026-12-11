@@ -99,8 +99,10 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 
 - Après toute modification de code, avant la PR : lancer l'agent `relecteur` et traiter ses remarques.
 - Pour démarrer une étape de la roadmap : utiliser le skill `nouvelle-etape`.
-- Hook `garde-git` (PreToolUse, Bash) : bloque push vers main et dev, push forcé, merge/rebase sur main ou dev, lecture de `.env`.
-- Hook tests (PostToolUse, Edit/Write dans `src/engine/`) : lance `npm test` et renvoie l'échec.
+- Hook `garde-git` (PreToolUse, Bash) : bloque push vers main ou dev (y compris `HEAD`, `--all`, `--mirror`, suppression), push forcé, `gh pr merge`, commit/merge/rebase/cherry-pick/revert quand on est sur main ou dev, et toute commande qui cite un fichier `.env` (sauf `.env.example`). Faux positif connu : un message de commit qui contient « .env » est refusé, le reformuler.
+- Limites de `garde-git` : c'est un filet sur le texte de la commande, pas une barrière (`bash -c`, jokers comme `.e*`, `gh api .../merge` passent). La vraie barrière est la protection de main et dev sur GitHub. Les hooks ont besoin de `python3` dans le PATH.
+- Hook `tests-moteur` (PostToolUse, Edit/Write dans `src/engine/` ou `src/bots/`) : lance `npm test` et renvoie l'échec.
+- Les tests des hooks sont dans `tests/hooks/` et tournent avec `npm test`.
 - Une consigne donnée deux fois dans la conversation est écrite ici, section Décisions, avec sa date.
 
 ## Garde-fous
