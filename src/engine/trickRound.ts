@@ -1,5 +1,5 @@
 // One round of a trick game: from the deal to the last trick (or the early end).
-import { type Card, HAND_SIZE, PLAYER_COUNT, type PlayerIndex, removeCard } from "./cards";
+import { type Card, cardId, HAND_SIZE, PLAYER_COUNT, type PlayerIndex, removeCard } from "./cards";
 import { allPointsTaken, type TrickGame, trickPoints } from "./scoring";
 import { assertLegalCard, legalCards, type PlayedCard, trickWinner } from "./trick";
 
@@ -39,6 +39,13 @@ export function playTrickRound(
   choose: TrickChooser,
 ): TrickRoundResult {
   if (dealt.length !== PLAYER_COUNT) throw new Error(`Expected ${PLAYER_COUNT} hands, got ${dealt.length}`);
+  if (!Number.isInteger(leader) || leader < 0 || leader >= PLAYER_COUNT) {
+    throw new Error(`Invalid leader ${leader}: expected a player from 0 to ${PLAYER_COUNT - 1}`);
+  }
+  if (dealt.some((h) => h.length !== HAND_SIZE)) throw new Error(`Each hand must have ${HAND_SIZE} cards`);
+  if (new Set(dealt.flat().map(cardId)).size !== PLAYER_COUNT * HAND_SIZE) {
+    throw new Error("The hands must contain distinct cards");
+  }
   const hands = dealt.map((h) => [...h]);
   const scores = Array<number>(PLAYER_COUNT).fill(0);
   const tricks: CompletedTrick[] = [];
