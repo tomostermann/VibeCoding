@@ -100,7 +100,8 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - Après toute modification de code, avant la PR : lancer l'agent `relecteur` et traiter ses remarques.
 - Pour démarrer une étape de la roadmap : utiliser le skill `nouvelle-etape`.
 - Hook `garde-git` (PreToolUse, Bash) : bloque push vers main et dev, push forcé, merge/rebase sur main ou dev, lecture de `.env`.
-- Hook tests (PostToolUse, Edit/Write dans `src/engine/`) : lance `npm test` et renvoie l'échec.
+- Hook `tests-moteur` (PostToolUse, Edit/Write dans `src/engine/` ou `src/bots/`) : lance `npm test` et renvoie l'échec.
+- Les tests des hooks sont dans `tests/hooks/` et tournent avec `npm test`.
 - Une consigne donnée deux fois dans la conversation est écrite ici, section Décisions, avec sa date.
 
 ## Garde-fous
