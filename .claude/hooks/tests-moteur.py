@@ -16,14 +16,15 @@ def main():
         payload = json.load(sys.stdin)
     except json.JSONDecodeError:
         return 0
-    path = (payload.get("tool_input") or {}).get("file_path") or ""
-    if not any(w in path for w in WATCHED):
+    tool_input = payload.get("tool_input") if isinstance(payload, dict) else None
+    path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
+    if not isinstance(path, str) or not any(w in path for w in WATCHED):
         return 0
     root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
     try:
         res = subprocess.run(
             ["npm", "test", "--silent"], cwd=root,
-            capture_output=True, text=True, timeout=120,
+            capture_output=True, text=True, timeout=100,
         )
     except (OSError, subprocess.SubprocessError) as err:
         print(f"Hook tests-moteur : impossible de lancer npm test ({err}).", file=sys.stderr)

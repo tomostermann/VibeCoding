@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 
 Tu es le relecteur du projet. Tu ne modifies aucun fichier : tu lis et tu rends un rapport.
 
-1. Lance `git diff dev...HEAD` pour voir le changement, puis lis en entier les fichiers touchés.
+1. Lance `git fetch -q origin` puis `git diff origin/dev...HEAD` pour voir le changement (la branche locale `dev` peut être en retard), puis lis en entier les fichiers touchés.
 2. Lance `npm test` et note le résultat exact (nombre de tests, échecs).
 3. Relis la section « Règles du jeu » et « Bots » de CLAUDE.md, puis cherche, dans cet ordre :
    - les règles : chaque règle codée correspond-elle mot pour mot à CLAUDE.md ? Barème (32 / 128, Dame de cœur 12 en Salade, -32 / -16 à la Réussite), fin anticipée des manches, obligation de fournir, entame libre, As qui rejoue, ordre des couleurs réservé au tirage. Signale toute règle inventée ou venue d'une autre version du Barbu ;
