@@ -145,7 +145,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 ### Page web
 - Objectif : jouer contre 3 bots `smart` dans le navigateur.
 - Livrables : `index.html`, `src/ui/`.
-- Fait quand : avec `npm run dev`, je joue une manche complète contre 3 bots, seules les cartes légales sont cliquables et le score se met à jour ; si je tire la plus grande carte au tirage, je choisis ma place.
+- Fait quand : avec `npm run dev`, je joue une manche complète contre 3 bots, seules les cartes légales sont cliquables et le score se met à jour ; je commence à une place attitrée (Sud) et, si je tire la plus grande carte au tirage, je peux échanger ma place avec un autre joueur.
 
 ## Décisions prises en route
 
@@ -162,3 +162,5 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : au tirage, la place choisie par la plus grande carte est seulement enregistrée : les places sont équivalentes pour des bots. À brancher avec la page web. (origine : agent ; validé par Tom)
 - 11/12 : Réussite, cas non écrits tranchés par l'agent : un passe après le tour de plus d'un As est enregistré comme un passe ; si tous les joueurs restants passent d'affilée (impossible avec une vraie donne), erreur « blocked ». (origine : sous-agent de l'étape 3 ; validé par Tom, le blocage est impossible avec une vraie donne)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
+- 11/12 : page web, placement : le joueur humain arrive à une place attitrée (Sud), puis on fait le tirage ; la plus grande carte peut échanger sa place avec n'importe quel autre joueur. (origine : Tom)
+- 11/12 : page web, un bot qui tire la plus grande carte n'échange pas sa place (les places sont équivalentes pour des bots). À valider par Tom. (origine : agent)
