@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRandomBot } from "../../src/bots/random";
 import { card, createRng } from "../../src/engine/cards";
-import { type Bot, drawValue, GAMES, placementDraw, playGame } from "../../src/engine/game";
+import { type Bot, drawValue, GAMES, placementDraw, playGame, winnersOf } from "../../src/engine/game";
 
 const randomBots = (seed: number): Bot[] => [0, 1, 2, 3].map((i) => createRandomBot(createRng(seed * 10 + i)));
 
@@ -54,7 +54,13 @@ describe("a full game", () => {
     }
   });
 
-  it("declares the lowest total the winner, with ties as joint winners", () => {
+  it("declares joint winners on a tie for the lowest total", () => {
+    expect(winnersOf([10, 5, 5, 20])).toEqual([1, 2]);
+    expect(winnersOf([-30, 5, 5, 20])).toEqual([0]);
+    expect(winnersOf([7, 7, 7, 7])).toEqual([0, 1, 2, 3]);
+  });
+
+  it("declares the lowest total the winner in real games", () => {
     for (let seed = 0; seed < 20; seed++) {
       const { totals, winners } = playGame(randomBots(seed), createRng(seed));
       const best = Math.min(...totals);

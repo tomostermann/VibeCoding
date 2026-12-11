@@ -121,7 +121,11 @@ export function playGame(bots: readonly Bot[], rng: Rng): GameResult {
     contractor = nextPlayer(contractor);
   }
 
+  return { placement, rounds, totals, winners: winnersOf(totals) };
+}
+
+/** The lowest total wins; every player tied on it is a joint winner. */
+export function winnersOf(totals: readonly number[]): PlayerIndex[] {
   const best = Math.min(...totals);
-  const winners = totals.flatMap((t, p) => (t === best ? [p] : []));
-  return { placement, rounds, totals, winners };
+  return totals.flatMap((t, p) => (t === best ? [p] : []));
 }
