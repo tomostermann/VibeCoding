@@ -226,6 +226,7 @@ function gameCenter(game: GameState, ui: Ui, actions: Actions): HTMLElement {
   const human = ui.humanSeat;
   switch (p.kind) {
     case "chooseGame": {
+      if (game.contractor !== human) return el("p", "note", `${playerName(game.contractor, human)} choisit son jeu`);
       const choices = el("div", "choices");
       for (const g of game.remaining) {
         const b = button(GAME_LABELS[g], () => actions.chooseGame(g), "btn game");
@@ -235,6 +236,7 @@ function gameCenter(game: GameState, ui: Ui, actions: Actions): HTMLElement {
       return panel("Votre contrat : choisissez le jeu", choices);
     }
     case "chooseRank": {
+      if (game.contractor !== human) return el("p", "note", `${playerName(game.contractor, human)} choisit son rang`);
       const choices = el("div", "choices");
       for (const r of RANKS) choices.append(button(`aux ${RANK_NAMES[r]}`, () => actions.chooseRank(r)));
       return panel("Réussite : choisissez le rang d'ouverture", choices);

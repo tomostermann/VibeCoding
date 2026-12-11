@@ -6,6 +6,7 @@ const SPEED =
   new URLSearchParams(window.location.search).has("rapide") || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1;
 
 export const DURATIONS = {
+  deckPause: 300,
   card: 380,
   afterCard: 120,
   trickPause: 750,
@@ -29,8 +30,10 @@ function centerOf(node: Element): { x: number; y: number } {
 async function run(animation: Animation): Promise<void> {
   try {
     await animation.finished;
-  } catch {
-    // Cancelled because the page was rendered again: nothing left to wait for.
+  } catch (e) {
+    // Only a cancelled animation is expected here: nothing left to wait for.
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    throw e;
   }
 }
 

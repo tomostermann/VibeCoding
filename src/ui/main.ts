@@ -102,7 +102,7 @@ function reussiteOf(game: GameState): ReussiteState | null {
 /** The deck in the middle, then the 32 cards dealt one at a time. */
 async function showDeal(game: GameState): Promise<void> {
   show(game, { dealing: true });
-  await wait(300);
+  await wait(DURATIONS.deckPause);
   const deckNode = app.querySelector(".deck");
   const seats = [0, 1, 2, 3].map(seatNode).filter((n): n is Element => n !== null);
   if (deckNode) await deal(deckNode, seats, 32);
@@ -149,8 +149,9 @@ async function animateStep(before: GameState, after: GameState): Promise<void> {
   if (b.kind === "trick") {
     const round = trickRoundOf(after);
     if (!round) throw new Error("A trick step must lead to a trick round");
-    const completed = round.tricks.length > b.round.tricks.length ? round.tricks.at(-1)! : null;
-    const played = completed ? completed.cards.at(-1)! : round.trick.at(-1)!;
+    const completed = round.tricks.length > b.round.tricks.length ? (round.tricks.at(-1) ?? null) : null;
+    const played = completed ? completed.cards.at(-1) : round.trick.at(-1);
+    if (!played) throw new Error("A trick step must add a card to the table");
     show(after, completed ? { showTrick: completed.cards } : {}, log);
     const node = cardNode(".center .trick", `${played.card.rank}-${played.card.suit}`);
     const from = seatNode(played.player);
