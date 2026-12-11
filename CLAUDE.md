@@ -14,6 +14,9 @@ Ces règles sont les seules valables. Les règles du Barbu trouvées ailleurs (a
 - But : avoir le MOINS de points à la fin de la partie.
 - Chaque joueur fait son contrat à tour de rôle. Un contrat = les 6 jeux, chacun joué une fois, dans l'ordre que choisit le joueur du contrat. Une partie = 4 contrats x 6 jeux = 24 manches.
 - À chaque manche : on distribue d'abord, puis le joueur du contrat regarde sa main et choisit le jeu parmi ceux qui lui restent.
+- Placement : en début de partie, chaque joueur tire une carte du paquet. La plus petite fait le premier contrat ; la plus grande choisit sa place. Ensuite tout tourne vers la gauche (contrats et tours de jeu).
+- Entame libre : on peut entamer avec n'importe quelle carte, même un cœur au premier pli.
+- Fin de partie : le plus petit total gagne ; en cas d'égalité, les joueurs à égalité sont gagnants ex aequo.
 
 ### Jeux à plis (Barbu, Dames, Cœurs, Plis, Salade)
 
@@ -32,10 +35,10 @@ Ces règles sont les seules valables. Les règles du Barbu trouvées ailleurs (a
 
 ### Réussite
 
-- Le joueur du contrat annonce un rang d'ouverture (ex. « réussite aux 10 »), puis c'est lui qui joue en premier.
+- Le joueur du contrat annonce un rang d'ouverture (ex. « réussite aux 10 »), puis c'est lui qui joue en premier. Les 8 rangs sont permis : aux As la suite ne fait que descendre, aux 7 elle ne fait que monter.
 - Une couleur ne s'ouvre au centre qu'avec la carte de ce rang. La suite de cette couleur monte ensuite jusqu'à l'As et descend jusqu'au 7.
 - Chacun son tour pose une carte. Poser est obligatoire si on peut ; sinon on dit « passe ».
-- Poser un As donne un tour de plus (s'il n'a plus de carte posable, il passe).
+- Poser un As donne un tour de plus (s'il n'a plus de carte posable, il passe). C'est vrai aussi pour un As qui ouvre une couleur dans une réussite aux As.
 - 1er joueur à vider sa main : -32 points. 2e : -16 points. Les deux autres : 0. La manche s'arrête dès que le 2e joueur a vidé sa main.
 
 ## Fonctionnalités du MVP
@@ -114,7 +117,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - Fait quand : `npm test` passe, avec des tests pour 4 x 8 cartes distinctes, un coup refusé quand on a la couleur, et l'As qui gagne le pli.
 
 ### Étape 2 : les 5 jeux à plis et leur score
-- Objectif : jouer une manche de 8 plis et la compter selon le jeu.
+- Objectif : jouer une manche à plis (jusqu'à sa fin, anticipée ou non) et la compter selon le jeu.
 - Livrables : `src/engine/scoring.ts` et ses tests.
 - Fait quand : des tests vérifient que la somme des points d'une manche vaut 32 (128 en Salade), que la Dame de cœur vaut 12 en Salade, et que la manche s'arrête au bon moment (Barbu juste après la prise du Roi de cœur, Dames après la 4e dame, Cœurs après le 8e cœur, 8 plis aux Plis et à la Salade).
 
@@ -147,4 +150,7 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : une manche à plis s'arrête dès que toutes les cartes qui comptent sont sorties, au lieu de jouer les 8 plis (sauf Plis et Salade). Remplace la règle « toujours 8 plis ». (origine : Tom, en relisant le cadrage)
 - 11/12 : bots intelligents au lieu de bots au hasard ; la page web passe après le workshop pour garder 5 étapes. (origine : Tom)
 - 11/12 : le joueur du contrat regarde sa main avant de choisir le jeu. (origine : Tom)
+- 11/12 : placement par tirage de cartes, rotation vers la gauche, entame libre, ex aequo en cas d'égalité, réussite possible aux 8 rangs. (origine : questions de l'agent à la relecture du cadrage)
+- 11/12 : aux Cœurs, la manche s'arrête après le 8e cœur. (origine : extension de l'agent à partir de la règle des Dames, à confirmer par Tom)
+- 11/12 : au tirage de placement, deux cartes de même rang : à trancher par Tom. (origine : question de l'agent)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
