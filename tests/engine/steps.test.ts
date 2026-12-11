@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import * as smart from "../../src/bots/smart";
 import { createSmartBot } from "../../src/bots/smart";
-import { card, createRng, sameCard } from "../../src/engine/cards";
+import { createRandomBot } from "../../src/bots/random";
+import { card, createRng, type Rank } from "../../src/engine/cards";
 import { deal } from "../../src/engine/deal";
 import {
   botStep,
@@ -11,6 +12,7 @@ import {
   chooseRankStep,
   currentPlayer,
   drawValue,
+  GAMES,
   type GameState,
   legalMoves,
   nextRound,
@@ -23,6 +25,14 @@ import {
 import { playableCards, playReussite, playReussiteCard, reussiteView, startReussite } from "../../src/engine/reussite";
 import { legalCards } from "../../src/engine/trick";
 import { playTrickCard, playTrickRound, startTrickRound, trickView } from "../../src/engine/trickRound";
+
+/** Hand-built deal: everyone has spades; player 0 has diamonds, 1 hearts, 2 clubs, 3 the Kings and Aces. */
+const BUILT_HANDS = [
+  [card("7", "spades"), card("8", "spades"), ...(["7", "8", "9", "10", "J", "Q"] as const).map((r) => card(r, "diamonds"))],
+  [card("9", "spades"), card("10", "spades"), ...(["7", "8", "9", "10", "J", "Q"] as const).map((r) => card(r, "hearts"))],
+  [card("J", "spades"), card("Q", "spades"), ...(["7", "8", "9", "10", "J", "Q"] as const).map((r) => card(r, "clubs"))],
+  [card("K", "spades"), card("A", "spades"), card("K", "hearts"), card("A", "hearts"), card("K", "diamonds"), card("A", "diamonds"), card("K", "clubs"), card("A", "clubs")],
+];
 
 const smartBots = () => [createSmartBot(), createSmartBot(), createSmartBot(), createSmartBot()];
 
@@ -41,15 +51,11 @@ describe("trick round, step by step", () => {
   });
 
   it("refuses a card of another player and a card that does not follow", () => {
-    const hands = deal(createRng(3));
-    const state = startTrickRound("plis", hands, 0);
-    expect(() => playTrickCard(state, hands[1]![0]!)).toThrow(/not in hand/i);
-    const led = playTrickCard(state, hands[0]![0]!);
-    const suit = hands[0]![0]!.suit;
-    const offSuit = hands[1]!.find((c) => c.suit !== suit);
-    if (hands[1]!.some((c) => c.suit === suit) && offSuit) {
-      expect(() => playTrickCard(led, offSuit)).toThrow(/follow/i);
-    }
+    const state = startTrickRound("plis", BUILT_HANDS, 0);
+    expect(() => playTrickCard(state, card("9", "spades"))).toThrow(/not in hand/i);
+    const led = playTrickCard(state, card("7", "spades"));
+    expect(led.current).toBe(1);
+    expect(() => playTrickCard(led, card("7", "hearts"))).toThrow(/follow/i);
   });
 
   it("refuses a move once the round is over", () => {
@@ -85,11 +91,28 @@ describe("reussite, step by step", () => {
   });
 
   it("refuses a card that cannot be placed", () => {
-    const hands = deal(createRng(8));
-    const state = startReussite(hands, "10", 0);
-    const view = reussiteView(state);
-    const blocked = view.hand.find((c) => !view.playable.some((p) => sameCard(p, c)));
-    if (blocked) expect(() => playReussiteCard(state, blocked)).toThrow(/not playable/i);
+    const state = startReussite(BUILT_HANDS, "10", 0);
+    expect(state.current).toBe(0);
+    expect(() => playReussiteCard(state, card("7", "spades"))).toThrow(/not playable/i);
+    expect(() => playReussiteCard(state, card("9", "spades"))).toThrow(/not in hand/i);
+  });
+
+  it("records a pass for every player who cannot open, starting with the contract player", () => {
+    const state = startReussite(BUILT_HANDS, "K", 0);
+    expect(state.moves).toEqual([
+      { player: 0, pass: true },
+      { player: 1, pass: true },
+      { player: 2, pass: true },
+    ]);
+    expect(state.current).toBe(3);
+  });
+
+  it("gives one more turn after an Ace", () => {
+    const state = startReussite(BUILT_HANDS, "A", 0);
+    expect(state.current).toBe(3);
+    const after = playReussiteCard(state, card("A", "spades"));
+    expect(after.current).toBe(3);
+    expect(after.moves.at(-1)).toEqual({ player: 3, card: card("A", "spades") });
   });
 });
 
@@ -158,22 +181,76 @@ describe("a game, step by step", () => {
 });
 
 describe("seat swap after the placement draw", () => {
-  it("swaps the drawn cards and recomputes who plays first and who chose", () => {
+  it("lets the highest card swap with another seat, then recomputes who plays first", () => {
     for (let seed = 0; seed < 20; seed++) {
       const placement = placementDraw(createRng(seed));
-      const other = (placement.seatChooser + 1 + (seed % 3)) % 4;
-      const swapped = swapSeats(placement, placement.seatChooser, other);
-      expect(swapped.draws[other]).toEqual(placement.draws[placement.seatChooser]);
-      expect(swapped.draws[placement.seatChooser]).toEqual(placement.draws[other]);
-      expect(swapped.seatChooser).toBe(other);
+      const target = (placement.seatChooser + 1 + (seed % 3)) % 4;
+      const swapped = swapSeats(placement, target);
+      expect(swapped.draws[target]).toEqual(placement.draws[placement.seatChooser]);
+      expect(swapped.draws[placement.seatChooser]).toEqual(placement.draws[target]);
+      expect(swapped.seatChooser).toBe(target);
       const values = swapped.draws.map(drawValue);
       expect(values[swapped.firstContractor]).toBe(Math.min(...values));
     }
   });
 
+  it("keeps the seats when the highest card picks its own seat", () => {
+    const placement = placementDraw(createRng(1));
+    expect(swapSeats(placement, placement.seatChooser)).toEqual(placement);
+  });
+
   it("refuses an unknown seat", () => {
     const placement = placementDraw(createRng(1));
-    expect(() => swapSeats(placement, 0, 4)).toThrow(/invalid seat/i);
-    expect(() => swapSeats(placement, -1, 2)).toThrow(/invalid seat/i);
+    expect(() => swapSeats(placement, 4)).toThrow(/invalid seat/i);
+    expect(() => swapSeats(placement, -1)).toThrow(/invalid seat/i);
   });
+});
+
+describe("game steps: contracts and wrong phases", () => {
+  it("passes the contract to the left after the 6 games", () => {
+    const rng = createRng(12);
+    let state = startGame(placementDraw(rng), rng);
+    const first = state.contractor;
+    const bot = createSmartBot();
+    while (state.rounds.length < 6) state = state.phase.kind === "roundOver" ? nextRound(state) : botStep(state, bot);
+    expect(state.phase.kind).toBe("roundOver");
+    expect(() => botStep(state, bot)).toThrow(/phase/i);
+    expect(() => playCardStep(state, card("7", "spades"))).toThrow(/phase/i);
+    state = nextRound(state);
+    expect(state.contractor).toBe((first + 1) % 4);
+    expect(state.contractsDone).toBe(1);
+    expect(state.remaining).toEqual(GAMES);
+  });
+
+  it("refuses an unknown opening rank and a bot move after the end", () => {
+    const rng = createRng(13);
+    const state = chooseGameStep(startGame(placementDraw(rng), rng), "reussite");
+    expect(() => chooseRankStep(state, "6" as Rank)).toThrow(/rank/i);
+    const end = playWithBots(startGame(placementDraw(createRng(14)), createRng(14)));
+    expect(() => botStep(end, createSmartBot())).toThrow(/phase/i);
+  });
+});
+
+describe("fixed games (results of the all-in-one engine before the step-by-step rewrite)", () => {
+  const expected = {
+    1: {
+      first: 1,
+      totals: [124, 244, 92, 372],
+      games: "plis coeurs dames reussite9 salade barbu reussite7 plis coeurs salade dames barbu barbu salade coeurs dames reussite7 plis salade reussite8 coeurs plis barbu dames",
+    },
+    2: {
+      first: 0,
+      totals: [124, 248, 84, 376],
+      games: "reussite9 coeurs salade plis dames barbu reussiteA plis coeurs barbu salade dames reussite9 plis coeurs barbu dames salade plis coeurs reussiteJ salade dames barbu",
+    },
+  } as const;
+  for (const seed of [1, 2] as const) {
+    it(`gives the same game as before with seed ${seed}`, () => {
+      const bots = [createSmartBot(), createRandomBot(createRng(seed * 10 + 1)), createSmartBot(), createRandomBot(createRng(seed * 10 + 3))];
+      const result = playGame(bots, createRng(seed));
+      expect(result.placement.firstContractor).toBe(expected[seed].first);
+      expect(result.totals).toEqual(expected[seed].totals);
+      expect(result.rounds.map((r) => r.game + (r.openingRank ?? "")).join(" ")).toBe(expected[seed].games);
+    });
+  }
 });

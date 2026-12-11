@@ -80,15 +80,19 @@ export function placementDraw(rng: Rng): PlacementDraw {
   };
 }
 
-/** Swaps the players (and their drawn cards) of seats `a` and `b`, then recomputes the draw. */
-export function swapSeats(placement: PlacementDraw, a: PlayerIndex, b: PlayerIndex): PlacementDraw {
-  for (const seat of [a, b]) {
-    if (!Number.isInteger(seat) || seat < 0 || seat >= PLAYER_COUNT) {
-      throw new Error(`Invalid seat ${seat}: expected a seat from 0 to ${PLAYER_COUNT - 1}`);
-    }
+/**
+ * The highest card may swap seats with any player: the two players (and their
+ * drawn cards) exchange seats, then the draw is recomputed. Picking its own
+ * seat keeps everything as it is.
+ */
+export function swapSeats(placement: PlacementDraw, target: PlayerIndex): PlacementDraw {
+  if (!Number.isInteger(target) || target < 0 || target >= PLAYER_COUNT) {
+    throw new Error(`Invalid seat ${target}: expected a seat from 0 to ${PLAYER_COUNT - 1}`);
   }
+  const chooser = placement.seatChooser;
+  if (target === chooser) return placement;
   const draws = [...placement.draws];
-  [draws[a], draws[b]] = [draws[b]!, draws[a]!];
+  [draws[chooser], draws[target]] = [draws[target]!, draws[chooser]!];
   const values = draws.map(drawValue);
   return {
     draws,
@@ -112,7 +116,11 @@ export type Phase =
   | { readonly kind: "roundOver"; readonly last: TrickRoundState | ReussiteState }
   | { readonly kind: "over"; readonly winners: readonly PlayerIndex[] };
 
-/** A game in progress, played one step at a time (used by the web page). */
+/**
+ * A game in progress, played one step at a time (used by the web page).
+ * Not a pure value: `rng` advances at each deal, so calling nextRound twice
+ * on the same state gives two different deals.
+ */
 export interface GameState {
   readonly placement: PlacementDraw;
   readonly rng: Rng;

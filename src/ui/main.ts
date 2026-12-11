@@ -26,7 +26,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("Missing #app element in index.html");
 const app: HTMLElement = root;
 
-let rng: Rng = createRng(Date.now());
+let rng: Rng;
 let ui: Ui = newUi();
 
 function newUi(): Ui {
@@ -102,7 +102,8 @@ const actions: Actions = {
       let humanSeat = ui.humanSeat;
       const log: string[] = [];
       if (seat !== null) {
-        placement = swapSeats(placement, humanSeat, seat);
+        if (placement.seatChooser !== humanSeat) throw new Error("Only the highest card may swap seats");
+        placement = swapSeats(placement, seat);
         log.push(`Vous prenez la place de ${playerName(seat, humanSeat)}`);
         humanSeat = seat;
       }

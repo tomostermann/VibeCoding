@@ -223,3 +223,4 @@ body {
 .previous-cards .card { width: 36px; height: 50px; padding: 2px 3px; font-size: 12px; }
 .previous-cards .card .pip { font-size: 18px; right: 3px; bottom: 2px; }
 .previous-cards .card .corner { top: 3px; left: 3px; }
+.log-scroll { max-height: 260px; overflow-y: auto; }

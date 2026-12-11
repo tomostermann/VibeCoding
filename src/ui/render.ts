@@ -3,7 +3,7 @@ import { type Card, PLAYER_COUNT, type PlayerIndex, type Rank, RANKS, rankStreng
 import { currentPlayer, type Game, type GameState, legalMoves, type PlacementDraw } from "../engine/game";
 import type { ReussiteLayout } from "../engine/reussite";
 import type { PlayedCard } from "../engine/trick";
-import { cardLabel, GAME_HINTS, GAME_LABELS, isRed, playerName, RANK_NAMES, SEAT_NAMES, SUIT_SYMBOLS } from "./labels";
+import { cardLabel, GAME_HINTS, GAME_LABELS, isRed, playerName, RANK_LABELS, RANK_NAMES, SEAT_NAMES, SUIT_SYMBOLS } from "./labels";
 
 export type Screen = { readonly kind: "placement"; readonly placement: PlacementDraw } | { readonly kind: "game"; readonly game: GameState };
 
@@ -282,7 +282,8 @@ function scoreBoard(ui: Ui): HTMLElement {
     table.append(head);
     game.rounds.forEach((r, i) => {
       const row = el("tr");
-      row.append(el("td", "", `${i + 1}. ${GAME_LABELS[r.game]} (${SEAT_NAMES[r.contractor]![0]})`));
+      const label = r.openingRank ? `${GAME_LABELS[r.game]} ${RANK_LABELS[r.openingRank]}` : GAME_LABELS[r.game];
+      row.append(el("td", "", `${i + 1}. ${label} (${SEAT_NAMES[r.contractor]![0]})`));
       for (const s of r.scores) row.append(el("td", "", String(s)));
       table.append(row);
     });
@@ -298,8 +299,10 @@ function scoreBoard(ui: Ui): HTMLElement {
   }
   side.append(el("h2", "", "Derniers coups"));
   const log = el("ol", "log");
-  for (const line of ui.log.slice(-10)) log.append(el("li", "", line));
-  side.append(log);
+  for (const line of ui.log) log.append(el("li", "", line));
+  const logScroll = el("div", "log-scroll");
+  logScroll.append(log);
+  side.append(logScroll);
   return side;
 }
 
