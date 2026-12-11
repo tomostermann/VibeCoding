@@ -53,7 +53,7 @@ Ces règles sont les seules valables. Les règles du Barbu trouvées ailleurs (a
 - Un bot ne triche jamais : il ne voit que sa main, les cartes déjà jouées, le pli en cours et les scores. Jamais la main des autres.
 - Un bot ne joue que des coups légaux, fournis par le moteur.
 - Stratégie `smart` dans les jeux à plis :
-  - quand il fournit : jouer la plus forte carte qui ne prend pas le pli ; s'il prend forcément, jouer sa plus forte carte de la couleur ;
+  - quand il fournit : parmi les cartes qui ne prennent pas le pli, donner la plus chère selon le jeu, sinon la plus forte ; s'il prend forcément, prendre avec sa plus forte carte qui ne coûte rien (il garde le Roi de cœur ou sa dame pour une défausse) ;
   - quand il n'a pas la couleur : se défausser de la carte la plus chère selon le jeu (Roi de cœur, puis dames, puis cœurs), sinon de sa plus forte carte ;
   - quand il entame : jouer une petite carte dans une couleur où il a peu de risque de prendre ; il tient compte des cartes déjà tombées.
 - Stratégie `smart` à la Réussite : poser un As s'il le peut (tour de plus), sinon une carte qui débloque ses autres cartes, et éviter d'ouvrir une suite qui ne sert qu'aux adversaires.
@@ -87,24 +87,28 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 
 ## Workflow
 
-- Branche `main` : jamais de commit ni de push direct. Une branche par changement (`feature/...`, `fix/...`, `chore/...`).
+- Branches : `main` (versions stables) et `dev` (intégration). Jamais de commit ni de push direct sur l'une ou l'autre.
+- Une branche par changement (`feature/...`, `fix/...`, `chore/...`, `docs/...`), créée depuis `dev` à jour, avec une PR vers `dev`.
+- Quand une étape de la roadmap est terminée (critère « fait quand » vérifié), l'humain ouvre et fusionne une PR `dev` -> `main`. L'agent ne vise jamais `main` avec une PR.
 - Commits au format Conventional Commits (`feat: ...`, `fix: ...`, `test: ...`).
 - Pour chaque changement : un test qui échoue d'abord (montrer la sortie), puis le code, puis la suite complète.
-- Seul l'humain fusionne dans `main`, après relecture du diff.
-- Priorités : 1. des tests rouges sur `main` se réparent avant tout ; 2. l'étape en cours de la roadmap ; 3. le reste.
+- Seul l'humain fusionne (dans `dev` comme dans `main`), après relecture du diff.
+- Priorités : 1. des tests rouges sur `dev` ou `main` se réparent avant tout ; 2. l'étape en cours de la roadmap ; 3. le reste.
 
 ## Outils : quand les utiliser
 
 - Après toute modification de code, avant la PR : lancer l'agent `relecteur` et traiter ses remarques.
 - Pour démarrer une étape de la roadmap : utiliser le skill `nouvelle-etape`.
-- Hook `garde-git` (PreToolUse, Bash) : bloque push vers main, push forcé, merge/rebase sur main, lecture de `.env`.
-- Hook tests (PostToolUse, Edit/Write dans `src/engine/`) : lance `npm test` et renvoie l'échec.
+- Hook `garde-git` (PreToolUse, Bash) : bloque push vers main ou dev (y compris `HEAD`, `--all`, `--mirror`, suppression), push forcé, `gh pr merge`, commit/merge/rebase/cherry-pick/revert quand on est sur main ou dev, et toute commande qui cite un fichier `.env` (sauf `.env.example`). Faux positif connu : un message de commit qui contient « .env » est refusé, le reformuler.
+- Limites de `garde-git` : c'est un filet sur le texte de la commande, pas une barrière (`bash -c`, jokers comme `.e*`, `gh api .../merge` passent). La vraie barrière est la protection de main et dev sur GitHub. Les hooks ont besoin de `python3` dans le PATH.
+- Hook `tests-moteur` (PostToolUse, Edit/Write dans `src/engine/` ou `src/bots/`) : lance `npm test` et renvoie l'échec.
+- Les tests des hooks sont dans `tests/hooks/` et tournent avec `npm test`.
 - Une consigne donnée deux fois dans la conversation est écrite ici, section Décisions, avec sa date.
 
 ## Garde-fous
 
 - Ne jamais lire, afficher ni commiter de fichier `.env` ou de secret.
-- Ne jamais lancer `git push --force`, ni fusionner dans `main`.
+- Ne jamais lancer `git push --force`, ni fusionner dans `dev` ou `main`.
 - Demander avant d'installer une dépendance.
 - Ne jamais inventer une règle du jeu : si un cas n'est pas couvert ci-dessus, poser la question.
 - Pas de données personnelles réelles dans les exemples ni les tests (joueurs : "Nord", "Est", "Sud", "Ouest").
@@ -153,4 +157,8 @@ Ce que l'app ne fait pas, même si ça semble utile. Ne pas le proposer sans qu'
 - 11/12 : placement par tirage de cartes, rotation vers la gauche, entame libre, ex aequo en cas d'égalité, réussite possible aux 8 rangs. (origine : questions de l'agent à la relecture du cadrage)
 - 11/12 : aux Cœurs, la manche s'arrête après le 8e cœur. (origine : extension de l'agent à partir de la règle des Dames, confirmée par Tom)
 - 11/12 : au tirage de placement, à valeur égale, Pique > Cœur > Carreau > Trèfle. Cet ordre ne sert qu'au tirage : en jeu, aucune couleur n'est plus forte qu'une autre. (origine : Tom, question de l'agent)
+- 11/12 : workflow en deux branches, les PR de l'agent visent `dev`, et `dev` part vers `main` à la fin de chaque étape de la roadmap. Remplace « PR directement vers main ». (origine : Tom, après la fusion de la PR #1)
+- 11/12 : stratégie `smart` quand il fournit, modifiée par l'agent par rapport à la première version (« la plus forte carte qui ne prend pas » / « sa plus forte carte de la couleur ») : elle aurait fait prendre le Roi de cœur au Barbu alors qu'une autre carte suffisait. (origine : agent, signalée par le relecteur ; à valider par Tom)
+- 11/12 : au tirage, la place choisie par la plus grande carte est seulement enregistrée : les places sont équivalentes pour des bots. À brancher avec la page web. (origine : agent ; à valider par Tom)
+- 11/12 : Réussite, cas non écrits tranchés par l'agent : un passe après le tour de plus d'un As est enregistré comme un passe ; si tous les joueurs restants passent d'affilée (impossible avec une vraie donne), erreur « blocked ». (origine : sous-agent de l'étape 3 ; à valider par Tom)
 - 11/12 : on garde le barème maison (32/128) et non ceux trouvés en ligne. (origine : Tom, comparaison avec regles-du-jeu.net, BGA, Wikipedia)
